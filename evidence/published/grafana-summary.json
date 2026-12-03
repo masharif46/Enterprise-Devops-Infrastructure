@@ -1,0 +1,14 @@
+{
+  "status": "captured",
+  "checked_at_utc": "2026-12-03T17:30:33.729661+00:00",
+  "dashboard_uid": "portfolio-api",
+  "data_source_uid": "prometheus",
+  "queried_panels": [
+    "5xx error ratio",
+    "Available replicas",
+    "Request rate",
+    "p95 latency"
+  ],
+  "screenshot": "grafana-dashboard.png",
+  "note": "Review image visually and redact sensitive content before publishing."
+}

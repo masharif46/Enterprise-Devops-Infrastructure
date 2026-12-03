@@ -54,3 +54,13 @@ variable "ansible_ssh_cidr" {
   type        = string
   default     = ""
 }
+
+variable "expected_account_id" {
+  description = "Optional expected sandbox account ID; set by real AWS automation."
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.expected_account_id == "" || can(regex("^[0-9]{12}$", var.expected_account_id))
+    error_message = "Expected AWS account ID must be empty or 12 digits."
+  }
+}

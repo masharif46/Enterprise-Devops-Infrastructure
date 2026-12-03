@@ -10,3 +10,11 @@
 - [FastAPI](https://fastapi.tiangolo.com/)
 
 Read current documentation and release notes for the versions actually deployed. This project is original starter code using public APIs and patterns, not a copy of a client's private repository.
+
+- [Terraform provider mocking](https://developer.hashicorp.com/terraform/language/tests/mocking)
+- [Terraform S3 state backend](https://developer.hashicorp.com/terraform/language/backend/s3)
+- [Trivy Action](https://github.com/aquasecurity/trivy-action)
+- [Python Docker image](https://hub.docker.com/_/python)
+- [FastAPI release](https://pypi.org/project/fastapi/0.165.0/)
+- [Uvicorn release](https://pypi.org/project/uvicorn/0.55.0/)
+- [Prometheus client release](https://pypi.org/project/prometheus-client/0.26.0/)

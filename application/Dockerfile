@@ -1,16 +1,17 @@
-FROM python:3.12-slim-trixie
+FROM debian:trixie-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
 WORKDIR /app
 RUN apt-get update \
     && apt-get -y --no-install-recommends upgrade \
+    && apt-get install -y --no-install-recommends ca-certificates python3 python3-venv \
     && rm -rf /var/lib/apt/lists/* \
-    && groupadd --gid 10001 app \
-    && useradd --uid 10001 --gid 10001 --no-create-home app
+    && python3 -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
 COPY requirements.txt .
 RUN python -m pip install --upgrade pip setuptools \
     && python -m pip install --no-cache-dir -r requirements.txt \
     && python -m pip check \
-    && python -m pip uninstall --yes pip
+    && python -m pip uninstall -y pip
 COPY --chown=10001:10001 app.py .
 USER 10001:10001
 EXPOSE 8080

@@ -1,0 +1,13 @@
+{
+  "source": "User-provided terminal transcript, December 3, 2026; transcribed, not the original raw JSON file",
+  "environment": "Independent local kind Kubernetes lab, two application replicas on separate worker nodes",
+  "requests": 123,
+  "successful": 123,
+  "errors": 0,
+  "success_percent": 100.0,
+  "p95_success_latency_ms": 5.19,
+  "longest_observed_failure_window_seconds": 0.0,
+  "elapsed_seconds": 25.126,
+  "delete_through_rollout_check_seconds": 4,
+  "scope": "Single controlled application pod deletion; not node or availability-zone failure, production load test or uptime SLA"
+}

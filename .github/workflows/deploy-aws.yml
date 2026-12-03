@@ -17,15 +17,20 @@ jobs:
     timeout-minutes: 20
     env:
       AWS_REGION: ${{ vars.AWS_REGION }}
+      AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
       EKS_CLUSTER: ${{ vars.EKS_CLUSTER }}
       ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
       MONITORING_ENABLED: ${{ vars.MONITORING_ENABLED || 'false' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v6.1.0
+        with:
+          persist-credentials: false
       - name: Check required variables
         run: |
           set -euo pipefail
           : "${AWS_REGION:?Set environment variable AWS_REGION}"
+          [[ "$AWS_ACCOUNT_ID" =~ ^[0-9]{12}$ ]]
+          [[ "$ECR_REPOSITORY" == "$AWS_ACCOUNT_ID".dkr.ecr.* ]]
           : "${EKS_CLUSTER:?Set environment variable EKS_CLUSTER}"
           : "${ECR_REPOSITORY:?Set full ECR repository URL}"
           [[ "$MONITORING_ENABLED" == true || "$MONITORING_ENABLED" == false ]]
@@ -33,6 +38,7 @@ jobs:
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
+          allowed-account-ids: ${{ vars.AWS_ACCOUNT_ID }}
       - name: Build, push, deploy and check
         run: |
           set -euo pipefail
@@ -42,7 +48,7 @@ jobs:
           REGISTRY="${ECR_REPOSITORY%%/*}"
           TAG="${GITHUB_SHA:0:12}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$REGISTRY"
-          docker build -t "$ECR_REPOSITORY:$TAG" application
+          docker build --pull -t "$ECR_REPOSITORY:$TAG" application
           # Install Trivy on the trusted runner; block fixable high/critical findings.
           trivy image --exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL "$ECR_REPOSITORY:$TAG"
           docker push "$ECR_REPOSITORY:$TAG"
