@@ -1,0 +1,30 @@
+Packaging check: v2
+
+Python 3.13.5
+fastapi==0.128.2 (installed packaging environment)
+uvicorn==0.48.0 (installed packaging environment)
+prometheus-client==0.25.0 (installed packaging environment)
+pytest==9.0.2 (installed packaging environment)
+httpx==0.28.1 (installed packaging environment)
+PyYAML==6.0.3 (installed packaging environment)
+
+cd application && python -m pytest -q
+...                                                                      [100%]
+3 passed in 0.49s
+python -m unittest discover -s scripts/tests -v
+test_clean (test_security_gate.GateTests.test_clean) ... ok
+test_fixable_critical (test_security_gate.GateTests.test_fixable_critical) ... ok
+test_malformed_entry (test_security_gate.GateTests.test_malformed_entry) ... ok
+test_missing_report_targets (test_security_gate.GateTests.test_missing_report_targets) ... ok
+test_unfixed_high_reported (test_security_gate.GateTests.test_unfixed_high_reported) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+
+OK
+python scripts/validate_repo.py
+Static checks passed: {'yaml': 16, 'python': 6, 'bash': 10, 'json': 1, 'svg': 1}
+Helm templates, Terraform provider semantics, Ansible and live deployments require their respective tools.
+
+Workflow structural checks: 4 YAML workflow files parsed with YAML BaseLoader, all embedded Bash scripts passed bash -n. CI has five independent jobs. This is not actionlint or remote execution.
+External tools unavailable in packaging environment: Docker, kind, kubectl, Helm, Terraform, OpenTofu, Ansible, Trivy and AWS CLI. Updated Python requirement pins were not installed because network package downloads are unavailable; tests used the installed versions shown above.
