@@ -21,7 +21,7 @@ jobs:
       ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
       MONITORING_ENABLED: ${{ vars.MONITORING_ENABLED || 'false' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check required variables
         run: |
           set -euo pipefail
