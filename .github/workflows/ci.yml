@@ -1,0 +1,63 @@
+name: Portfolio CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r application/requirements-dev.txt -r ansible/requirements.txt
+      - run: make test validate
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.10.5'
+          terraform_wrapper: false
+      - name: Terraform format and validate (no AWS credentials)
+        working-directory: terraform
+        run: |
+          terraform fmt -recursive
+          terraform init -backend=false
+          terraform validate
+      - name: Ansible syntax check
+        working-directory: ansible
+        run: ansible-playbook -i inventory/hosts.example.yml playbooks/site.yml --syntax-check
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: 'v3.17.3'
+      - uses: helm/kind-action@v1.13.0
+        with:
+          cluster_name: portfolio
+          config: kind/cluster.yaml
+      - run: helm lint helm/portfolio-api && helm lint helm/portfolio-api --set monitoring.enabled=true
+      - name: Build and deploy locally
+        run: make local-up IMAGE_TAG="ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+      - name: Image vulnerability scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: portfolio-api:ci-${{ github.run_id }}-${{ github.run_attempt }}
+          format: table
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - run: make smoke
+      - run: make failover
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: local-failure-probe
+          path: evidence/raw/*.json
+          if-no-files-found: ignore
