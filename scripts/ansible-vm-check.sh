@@ -3,9 +3,20 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 : "${ANSIBLE_INVENTORY:?Set ANSIBLE_INVENTORY to the absolute path to your reviewed disposable VM inventory}"
-[[ "$ANSIBLE_INVENTORY" == /* && -f "$ANSIBLE_INVENTORY" ]]
+if [[ "$ANSIBLE_INVENTORY" != /* ]]; then
+  echo 'ANSIBLE_INVENTORY must be an absolute path.' >&2
+  exit 2
+fi
+if [[ ! -f "$ANSIBLE_INVENTORY" ]]; then
+  echo "Ansible inventory not found: $ANSIBLE_INVENTORY" >&2
+  echo 'Create and review ansible/inventory/hosts.yml as described in ansible/README.md.' >&2
+  exit 2
+fi
 [[ "${CONFIRM_ANSIBLE_LAB:-}" == YES ]] || { echo 'Set CONFIRM_ANSIBLE_LAB=YES only after confirming all inventory targets are authorized disposable VMs.' >&2; exit 1; }
-command -v ansible-playbook >/dev/null
+if ! command -v ansible-playbook >/dev/null 2>&1; then
+  echo 'ansible-playbook was not found. Activate the environment where ansible-core is installed or install ansible/requirements.txt.' >&2
+  exit 127
+fi
 OUT="$ROOT/evidence/raw/ansible-vm-$(date -u +%Y%m%dT%H%M%SZ)"
 mkdir -p "$OUT"
 export ANSIBLE_NOCOLOR=1 ANSIBLE_HOST_KEY_CHECKING=True

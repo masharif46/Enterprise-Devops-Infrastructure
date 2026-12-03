@@ -2,7 +2,10 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TF_BIN="${TF_BIN:-terraform}"
-command -v "$TF_BIN" >/dev/null
+if ! command -v "$TF_BIN" >/dev/null 2>&1; then
+  echo "Terraform executable '$TF_BIN' was not found. Install Terraform or set TF_BIN to its executable path." >&2
+  exit 127
+fi
 mkdir -p "$ROOT/evidence/raw"
 DIR=$(mktemp -d)
 trap 'rm -rf "$DIR"' EXIT
