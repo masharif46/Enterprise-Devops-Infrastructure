@@ -8,9 +8,10 @@ This status reflects the reviewed local artifacts and GitHub metadata collected 
 | Prometheus metrics | Passed locally: 2/2 targets, two available replicas, 0 observed 5xx ratio; alert delivery not tested |
 | Grafana dashboard | Captured and reviewed; 5xx panel axis needs correction before presentation reuse |
 | Terraform validate and mock tests | Passed locally with Terraform v1.17.3; two mocked tests passed; no AWS resources created |
-| GitHub Actions | Latest successful main run is [47150667605](https://github.com/masharif46/Enterprise-Devops-Infrastructure/actions/runs/47150667605). Its `validate` and `integration` jobs passed, but the run does not cover all five current required job names. |
-| Ansible | Local syntax check passed. Actual role execution and idempotence remain pending on an authorized disposable VM or a current CI run. |
-| Helm rollback | Pending; absent from the latest successful main run's two-job workflow |
+| GitHub Actions | All five current required jobs passed on portfolio branch in [run 47169301456](https://github.com/masharif46/Enterprise-Devops-Infrastructure/actions/runs/47169301456); [PR #12](https://github.com/masharif46/Enterprise-Devops-Infrastructure/pull/12) awaits merge |
+| Ansible | Passed on the disposable GitHub-hosted runner; first run changed 2 items, second run changed 0; optional SSH role skipped |
+| Helm rollback | Passed in CI; revision 1 restored in 8 seconds, including smoke checks |
+| Trivy security gate | Passed the fixable HIGH/CRITICAL policy; unfixed findings remain in the full raw report |
 | Real AWS deployment and cleanup | Optional; requires authorized account, credentials, budget review and manual execution |
 | Case study and evidence | Updated locally; GitHub publication and review are pending |
 

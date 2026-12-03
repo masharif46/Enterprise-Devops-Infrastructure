@@ -3,7 +3,7 @@
 **Type:** Independent engineering portfolio lab.  
 **Role:** Senior Linux & Infrastructure Engineer.  
 **Reported local test date:** December 3, 2026.  
-**Status:** Local Kubernetes failover, Prometheus/Grafana checks and Terraform mock tests passed in the reviewed December 3, 2026 artifacts. Full current-workflow CI coverage, Ansible idempotence and optional AWS deployment remain pending.
+**Status:** Local Kubernetes failover, Prometheus/Grafana checks and Terraform mock tests passed in the reviewed December 3, 2026 artifacts. All five current CI jobs, including Ansible idempotence, security and Kubernetes rollback, passed on PR #12; optional AWS deployment remains pending.
 
 ## Objective
 
@@ -37,7 +37,7 @@ The [Terraform output](../evidence/published/terraform-summary.txt) records Terr
 
 ## Current validation and next steps
 
-See [execution results](test-results.md) and [evidence workflow](evidence-workflow.md) for the current state of GitHub CI, repeated Ansible execution, optional real AWS deployment and cleanup. The latest successful main CI run found during review is [run 47150667605](https://github.com/masharif46/Enterprise-Devops-Infrastructure/actions/runs/47150667605). Its archived metadata has only the `validate` and `integration` jobs, so it does not prove that all five currently required named jobs passed. No real client data or confidential military infrastructure information is included.
+See [execution results](test-results.md) and [evidence workflow](evidence-workflow.md) for the current state of CI, repeated Ansible execution, optional real AWS deployment and cleanup. All five required jobs passed in [run 47169301456](https://github.com/masharif46/Enterprise-Devops-Infrastructure/actions/runs/47169301456) on the portfolio branch; [PR #12](https://github.com/masharif46/Enterprise-Devops-Infrastructure/pull/12) is awaiting merge. The previous successful main run, [47150667605](https://github.com/masharif46/Enterprise-Devops-Infrastructure/actions/runs/47150667605), used an older two-job workflow and is not used as current-workflow evidence. No real client data or confidential military infrastructure information is included.
 
 ## Design trade-offs
 

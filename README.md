@@ -126,7 +126,7 @@ This independent engineering portfolio demonstrates Linux infrastructure automat
 | Prometheus | [Application metrics](evidence/published/prometheus-summary.json) — 2/2 targets up, 2 replicas available, 0% observed HTTP 5xx ratio, histogram p95 about 4.78 ms. Alert delivery was not tested. |
 | Grafana | [Dashboard verification](evidence/published/grafana-summary.json) and [dashboard screenshot](evidence/published/grafana-dashboard.png). The 5xx panel axis needs visual correction; use its numeric summary for the measured ratio. |
 | Terraform | [Mock test output](evidence/published/terraform-summary.txt) — configuration valid; 2 mock tests passed; no AWS resources were created. |
-| GitHub Actions | [Portfolio CI runs](https://github.com/masharif46/Enterprise-Devops-Infrastructure/actions). The latest successful main run collected during this review is documented in [execution results](docs/test-results.md); its older two-job workflow does not cover all current required jobs. |
+| GitHub Actions | [Run 47169301456](https://github.com/masharif46/Enterprise-Devops-Infrastructure/actions/runs/47169301456) passed all five required jobs on the portfolio branch, including security, Ansible idempotence and Kubernetes rollback. PR #12 is awaiting merge. |
 
 Project documentation: [engineering case study](docs/case-study.md), [architecture](docs/architecture.svg), [execution results](docs/test-results.md), and [published evidence directory](evidence/published/).
 
