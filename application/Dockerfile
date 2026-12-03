@@ -1,12 +1,12 @@
-FROM python:3.13-slim-trixie
+FROM debian:trixie-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
 WORKDIR /app
-# Fetch currently available Debian patches and clean package lists in the same layer.
 RUN apt-get update \
     && apt-get -y --no-install-recommends upgrade \
+    && apt-get install -y --no-install-recommends ca-certificates python3 python3-venv \
     && rm -rf /var/lib/apt/lists/* \
-    && groupadd --gid 10001 app \
-    && useradd --uid 10001 --gid 10001 --no-create-home app
+    && python3 -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
 COPY requirements.txt .
 RUN python -m pip install --upgrade pip setuptools \
     && python -m pip install --no-cache-dir -r requirements.txt \
