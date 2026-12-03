@@ -10,7 +10,8 @@ ENV PATH="/opt/venv/bin:$PATH"
 COPY requirements.txt .
 RUN python -m pip install --upgrade pip setuptools \
     && python -m pip install --no-cache-dir -r requirements.txt \
-    && python -m pip check
+    && python -m pip check \
+    && python -m pip uninstall -y pip
 COPY --chown=10001:10001 app.py .
 USER 10001:10001
 EXPOSE 8080
