@@ -3,7 +3,7 @@
 **Type:** Independent engineering portfolio lab.  
 **Role:** Senior Linux & Infrastructure Engineer.  
 **Reported local test date:** December 3, 2026.  
-**Status:** Local Kubernetes deployment and controlled pod failure test reported successful; remaining validations pending.
+**Status:** Local Kubernetes failover, Prometheus/Grafana checks and Terraform mock tests passed in the reviewed December 3, 2026 artifacts. Full current-workflow CI coverage, Ansible idempotence and optional AWS deployment remain pending.
 
 ## Objective
 
@@ -22,16 +22,22 @@ The source repository includes an AI-assisted starter implementation. The owner'
 | Total / successful HTTP requests | 123 / 123 |
 | Failed requests | 0 |
 | Request success rate | 100% |
-| p95 successful-request latency | 5.19 ms |
+| p95 successful-request latency | 4.94 ms |
 | Longest observed failure window | 0 seconds |
 | Delete request through rollout check | 4 seconds |
-| Probe duration | 25.126 seconds |
+| Probe duration | 25.131 seconds |
 
-The results are from the owner's supplied terminal transcript, summarized in [reported local evidence](../evidence/reported-local/README.md) and [transcribed failover result](../evidence/reported-local/failover-20261203T155628Z.json). The latency is from the sequential failover probe, not Prometheus histogram measurements. A finite successful test does not establish a production availability SLA or worker-node/AZ disaster recovery capability. These results precede v3, and are not a verified v3 GitHub run.
+The latest reviewed local result is [published here](../evidence/published/failover-results.json). The latency is from the sequential failover probe, not Prometheus histogram measurements. A finite successful test does not establish a production availability SLA or worker-node/AZ disaster recovery capability.
+
+## Observability and infrastructure checks
+
+The [Prometheus summary](../evidence/published/prometheus-summary.json) reports 2/2 targets up, two available replicas, a 0.0 observed HTTP 5xx ratio, 1.171 requests/second, and a histogram-estimated p95 of 0.00478 seconds. Twenty root requests were generated during the check. The two alert rules loaded, but alert firing and notification delivery were not tested. The [Grafana summary](../evidence/published/grafana-summary.json) confirms four queried panels and the [captured dashboard](../evidence/published/grafana-dashboard.png); its 5xx panel currently has a misleading 0–10,000% axis, so the numeric Prometheus summary is the reliable value for that measurement.
+
+The [Terraform output](../evidence/published/terraform-summary.txt) records Terraform v1.17.3, successful configuration validation and two passing mocked-provider tests. This did not create or validate live AWS resources.
 
 ## Current validation and next steps
 
-See [execution results](test-results.md) and [evidence workflow](evidence-workflow.md) for actual Prometheus/Grafana verification, GitHub CI, mocked Terraform tests, repeated Ansible execution, optional real AWS deployment and cleanup. Publish reviewed evidence links here as each test completes; do not replace pending statuses without results. No real client data or confidential military infrastructure information is included.
+See [execution results](test-results.md) and [evidence workflow](evidence-workflow.md) for the current state of GitHub CI, repeated Ansible execution, optional real AWS deployment and cleanup. The latest successful main CI run found during review is [run 47150667605](https://github.com/masharif46/Enterprise-Devops-Infrastructure/actions/runs/47150667605). Its archived metadata has only the `validate` and `integration` jobs, so it does not prove that all five currently required named jobs passed. No real client data or confidential military infrastructure information is included.
 
 ## Design trade-offs
 

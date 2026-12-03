@@ -1,0 +1,19 @@
+{
+  "status": "passed",
+  "checked_at_utc": "2026-12-03T17:30:25.132696+00:00",
+  "expected_replicas": 2,
+  "up_targets": 2,
+  "available_replicas": 2,
+  "observed_root_request_counter_increase": 16.0,
+  "request_counter": 2362.0,
+  "requests_per_second": 1.1714285714285713,
+  "http_5xx_ratio": 0.0,
+  "histogram_p95_seconds": 0.004784296028880867,
+  "note": "Prometheus histogram estimate and short-window rates; not the separate failover probe or an SLA.",
+  "generated_root_requests": 20,
+  "alert_rules_loaded": [
+    "PortfolioDeploymentUnavailable",
+    "PortfolioHighErrorRate"
+  ],
+  "alert_delivery_tested": false
+}

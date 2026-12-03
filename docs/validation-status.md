@@ -1,18 +1,17 @@
 # Validation status (v3)
 
-The v3 ZIP contains code and execution automation; it does not represent a completed external deployment. The owner supplied December 3, 2026 local Kubernetes, failover and monitoring installation results; these are preserved with explicit provenance under `evidence/reported-local/`.
+This status reflects the reviewed local artifacts and GitHub metadata collected on December 3, 2026. Local lab evidence does not represent a production deployment or SLA. See [published evidence](../evidence/published/), [execution results](test-results.md), and the [case study](case-study.md).
 
-| Check | Status at packaging |
+| Check | Current status |
 | --- | --- |
-| Local packaging tests | See [actual packaging output](packaging-checks.txt) |
-| Local v2 Kubernetes / failover / Grafana login | Owner-reported successful, not reproduced here |
-| GitHub Actions and Trivy | Awaiting new run; earlier failure not conclusively diagnosed without remote logs |
-| Terraform validate/mock | Awaiting local CLI or CI execution |
-| Ansible first/second execution | Awaiting authorized VM or CI execution |
-| v3 Kubernetes/Helm | Awaiting local or GitHub runner execution |
-| Prometheus metrics + rule verification | Awaiting live lab execution |
-| Grafana browser capture | Awaiting live lab execution; exact UI compatibility must be tested |
-| Real AWS deployment/cleanup | Requires authorized account, credentials, budget review, manual execution |
-| Case study | Draft populated with reported local results; publication and newer evidence require owner review |
+| Controlled Kubernetes pod failover | Passed locally: 123/123 requests; p95 4.94 ms; 0 s observed failure window; 4 s through rollout check |
+| Prometheus metrics | Passed locally: 2/2 targets, two available replicas, 0 observed 5xx ratio; alert delivery not tested |
+| Grafana dashboard | Captured and reviewed; 5xx panel axis needs correction before presentation reuse |
+| Terraform validate and mock tests | Passed locally with Terraform v1.17.3; two mocked tests passed; no AWS resources created |
+| GitHub Actions | Latest successful main run is [47150667605](https://github.com/masharif46/Enterprise-Devops-Infrastructure/actions/runs/47150667605). Its `validate` and `integration` jobs passed, but the run does not cover all five current required job names. |
+| Ansible | Local syntax check passed. Actual role execution and idempotence remain pending on an authorized disposable VM or a current CI run. |
+| Helm rollback | Pending; absent from the latest successful main run's two-job workflow |
+| Real AWS deployment and cleanup | Optional; requires authorized account, credentials, budget review and manual execution |
+| Case study and evidence | Updated locally; GitHub publication and review are pending |
 
-The packaging runtime lacks the external infrastructure executables and credentials. Python unit tests exercise synthetic response fixtures and the installed API dependencies; they are not evidence of live infrastructure or scanner execution. No fake dashboard screenshots, run links, Terraform states, cloud reports or test results are supplied. Use the public GitHub workflow links for actual statuses.
+The published failover, Prometheus, Grafana and Terraform files are selected copies of the reviewed local artifacts. The CI run is linked with its exact scope; its older two-job workflow is not represented as a pass for all current jobs. No AWS resources were created during these checks.

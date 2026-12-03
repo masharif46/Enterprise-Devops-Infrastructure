@@ -1,0 +1,10 @@
+{
+  "requests": 123,
+  "successful": 123,
+  "errors": 0,
+  "success_percent": 100.0,
+  "p95_success_latency_ms": 4.94,
+  "longest_observed_failure_window_seconds": 0.0,
+  "elapsed_seconds": 25.131,
+  "delete_through_rollout_check_seconds": 4
+}

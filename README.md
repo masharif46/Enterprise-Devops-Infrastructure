@@ -10,16 +10,16 @@ A reproducible reference environment for a small Python API. This project is des
 
 The badge reflects actual GitHub results, not a packaging claim. See [update instructions](docs/UPDATE.md) to replace the original starter safely in the existing repository and run CI.
 
-## Reported local results — December 3, 2026
+## Reviewed local results — December 3, 2026
 
-| Controlled pod deletion test | Reported result |
+| Controlled pod deletion test | Reviewed result |
 | --- | --- |
 | Successful requests | 123/123 (100%) |
-| p95 successful request latency | 5.19 ms |
+| p95 successful request latency | 4.94 ms |
 | Observed failure window | 0 seconds |
 | Deletion through rollout check | 4 seconds |
 
-Source: [owner-supplied local transcript summary](evidence/reported-local/README.md), not independent validation or a v3 CI run. Monitoring installation and Grafana login were also reported successful; application metric verification and screenshot are pending. See [case study](docs/case-study.md) and [validation status](docs/test-results.md).
+Source: [published failover result](evidence/published/failover-results.json), captured by the local controlled pod deletion probe. This is not a production availability or worker-node/AZ disaster-recovery claim. See [case study](docs/case-study.md) and [execution results](docs/test-results.md).
 
 ## Architecture
 
@@ -115,6 +115,32 @@ Follow the [complete evidence workflow](docs/evidence-workflow.md). The [case st
 | `make aws-evidence` | Real read-only verification of a deployed authorized AWS sandbox (after manual provisioning/deployment) |
 
 Raw outputs are ignored by Git. Review and copy selected sanitized files into `evidence/published/`, and commit actual results and links. No fabricated CI runs, Grafana images, or AWS deployment results are included. Do not publish customer data, credentials, cloud identifiers, sensitive military material or unapproved client information.
+
+### Engineering Case Study & Project Evidence
+
+This independent engineering portfolio demonstrates Linux infrastructure automation, Kubernetes reliability, Infrastructure as Code, CI/CD and observability. The local measurements below come from the dated artifacts linked here; they are bounded lab results, not an SLA.
+
+| Component | Evidence |
+| --- | --- |
+| Kubernetes reliability | [Controlled failover results](evidence/published/failover-results.json) — 123/123 requests succeeded; p95 4.94 ms; observed failure window 0 s. |
+| Prometheus | [Application metrics](evidence/published/prometheus-summary.json) — 2/2 targets up, 2 replicas available, 0% observed HTTP 5xx ratio, histogram p95 about 4.78 ms. Alert delivery was not tested. |
+| Grafana | [Dashboard verification](evidence/published/grafana-summary.json) and [dashboard screenshot](evidence/published/grafana-dashboard.png). The 5xx panel axis needs visual correction; use its numeric summary for the measured ratio. |
+| Terraform | [Mock test output](evidence/published/terraform-summary.txt) — configuration valid; 2 mock tests passed; no AWS resources were created. |
+| GitHub Actions | [Portfolio CI runs](https://github.com/masharif46/Enterprise-Devops-Infrastructure/actions). The latest successful main run collected during this review is documented in [execution results](docs/test-results.md); its older two-job workflow does not cover all current required jobs. |
+
+Project documentation: [engineering case study](docs/case-study.md), [architecture](docs/architecture.svg), [execution results](docs/test-results.md), and [published evidence directory](evidence/published/).
+
+#### Grafana Observability Dashboard
+
+![Grafana dashboard](evidence/published/grafana-dashboard.png)
+
+The 5xx panel axis currently spans 0–10,000%; use the Prometheus summary for the measured ratio until the dashboard scaling is corrected.
+
+- [Engineering case study](docs/case-study.md)
+- [Architecture diagram](docs/architecture.svg)
+- [Execution results](docs/test-results.md)
+- [Evidence checklist](docs/evidence-checklist.md)
+- [Published evidence](evidence/published/)
 
 ## License
 
