@@ -61,7 +61,7 @@ jobs:
           : "${STATE_KEY:?Set AWS_STATE_KEY}"
           : "${TF_VAR_kubernetes_version:?Set EKS_VERSION}"
           : "${TF_VAR_api_cidrs:?Set EKS_API_CIDRS to a JSON list of authorized CIDRs}"
-      - uses: aws-actions/configure-aws-credentials@v5
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ vars.AWS_TERRAFORM_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
