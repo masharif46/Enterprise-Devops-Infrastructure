@@ -22,3 +22,8 @@ ansible/inventory/hosts.yml
 *.log
 evidence/raw/
 .DS_Store
+
+.cache/
+.terraform.d/
+*.tfbackend
+terraform/ci-backend.tf

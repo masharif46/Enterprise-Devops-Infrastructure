@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 source "$(dirname "$0")/common.sh"
-require kubectl
+require kubectl; require python3
 [[ "$KUBE_CONTEXT" == kind-portfolio && "$NAMESPACE" == portfolio && "$RELEASE" == portfolio-api ]] || { echo 'Failure test is restricted to the dedicated local lab.' >&2; exit 1; }
 SELECTOR="app.kubernetes.io/instance=$RELEASE,app.kubernetes.io/name=portfolio-api"
 k rollout status "deployment/$RELEASE" --timeout=120s
@@ -26,3 +26,14 @@ wait "$PROBE_PID"
 cat "$FILE"
 echo "Time from delete request through rollout check: $RECOVERY_SECONDS seconds."
 echo "Raw result: $FILE. Review before publishing."
+
+# A successful rollout does not by itself demonstrate uninterrupted requests.
+python3 - "$FILE" "$RECOVERY_SECONDS" <<'PYRESULT'
+import json, sys
+from pathlib import Path
+p = Path(sys.argv[1]); r = json.loads(p.read_text())
+r["delete_through_rollout_check_seconds"] = int(sys.argv[2])
+p.write_text(json.dumps(r, indent=2) + "\n")
+if r["errors"] or r["requests"] < 1:
+    raise SystemExit("FAIL: observed failed requests during the controlled pod deletion test; inspect evidence.")
+PYRESULT

@@ -4,7 +4,7 @@
 
 ## 1. Prepare
 
-Install Terraform 1.8+ or compatible OpenTofu, AWS CLI v2, Docker, Helm, and kubectl (compatible with the cluster version). Authenticate to AWS with a temporary/SSO administrator identity in the sandbox; verify `aws sts get-caller-identity`. The operator must be allowed to create VPC, EKS, EC2, IAM, ECR and logs. No access keys are stored here.
+Install Terraform 1.10+ or compatible OpenTofu, AWS CLI v2, Docker, Helm, and kubectl (compatible with the cluster version). Authenticate to AWS with a temporary/SSO administrator identity in the sandbox; verify `aws sts get-caller-identity`. The operator must be allowed to create VPC, EKS, EC2, IAM, ECR and logs. No access keys are stored here.
 
 ```bash
 cd terraform
@@ -34,14 +34,33 @@ kubectl --context portfolio-aws get nodes -o wide
 cd ..
 ```
 
-## 2. Manual deploy
+## 2. Account-checked local automation (alternative to the manual commands)
+
+Set your SSO profile / temporary credentials and your exact authorized sandbox account ID. The script validates AWS identity and uses saved Terraform plans. Run these from the repository root after editing `terraform/terraform.tfvars`:
+
+```bash
+export AWS_PROFILE=your-sandbox-profile
+export AWS_EXPECTED_ACCOUNT_ID=YOUR_12_DIGIT_SANDBOX_ACCOUNT_ID
+make aws-plan
+# Inspect the plan; next command requires explicit typed confirmation.
+make aws-apply
+make aws-deploy
+make aws-evidence
+# Once finished, clean up any optional releases/resources installed outside Terraform.
+make aws-destroy-plan
+make aws-destroy
+```
+
+Use `TF_BIN=tofu` if you intentionally use a compatible OpenTofu release. Keep the same state backend/engine for the entire lab. Do not run the local-state process against the same resources as the remote-state workflow. The automated app deploy uses a temporary kubeconfig and Docker config; use the manual dedicated kubeconfig instructions to inspect or uninstall later. The AWS identity check does not itself grant authorization or cap spending.
+
+## 3. Manual deploy
 
 ```bash
 REGISTRY="${ECR%%/*}"
 TAG="manual-$(date -u +%Y%m%d%H%M%S)"
 aws ecr get-login-password --region "$REGION" | docker login --username AWS --password-stdin "$REGISTRY"
 docker build --platform linux/amd64 -t "$ECR:$TAG" application
-# Scan with your installed Trivy or equivalent before pushing.
+trivy image --exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL "$ECR:$TAG"
 docker push "$ECR:$TAG"
 docker logout "$REGISTRY"
 kubectl --context portfolio-aws create namespace portfolio --dry-run=client -o yaml | kubectl --context portfolio-aws apply -f -
@@ -52,7 +71,7 @@ kubectl --context portfolio-aws -n portfolio get pods -o wide
 
 The worker AMI uses x86_64. On ARM machines use the `--platform` build above and ensure cross-architecture Docker support. Optionally install monitoring with `KUBE_CONTEXT=portfolio-aws make monitoring` as cluster admin; consider larger nodes and additional costs. The app is reachable only via a controlled port-forward by default. This project does not create a public ALB, TLS domain, RDS or S3 data integration.
 
-## 3. Optional GitHub OIDC CD (private deployment repository only)
+## 4. Optional GitHub OIDC CD (private deployment repository only)
 
 Do not attach a self-hosted runner to the public portfolio repository. Instead create a private deployment mirror with restricted collaborators, a dedicated ephemeral/isolated Linux x64 runner tagged `portfolio-aws`, and tools AWS CLI, Docker, Trivy, Helm, kubectl and curl. Restrict the runner egress to known addresses and include its public /32 in `api_cidrs` (or use private connectivity). Set up the GitHub environment `portfolio-aws`, allow deployments from main only, enable required reviewers if available, and use branch protection. See [GitHub OIDC for AWS](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws).
 
@@ -62,6 +81,7 @@ Set GitHub **environment variables** (not long-lived secrets):
 
 | Name | Value |
 | --- | --- |
+| AWS_ACCOUNT_ID | Authorized 12-digit sandbox account ID |
 | AWS_REGION | `terraform output -raw region` |
 | EKS_CLUSTER | `terraform output -raw cluster_name` |
 | ECR_REPOSITORY | `terraform output -raw ecr_repository_url` (full URL) |
@@ -70,11 +90,11 @@ Set GitHub **environment variables** (not long-lived secrets):
 
 In the private mirror, manually dispatch `Deploy to optional AWS lab` from main. Check the job log, image tag and Helm revision. The workflow uses short-lived OIDC credentials. Keep the public repo for cloud-free CI only.
 
-## 4. Optional Ansible VM
+## 5. Optional Ansible VM
 
 Set `enable_ansible_host = true`, `ansible_key_name` to a pre-existing regional EC2 key pair, and `ansible_ssh_cidr` to a trusted public IPv4 /32. Apply only after reading the cost and security changes. The VM has an encrypted root disk and IMDSv2 required, and SSH is restricted to that address. Obtain `terraform output -raw ansible_public_ip` and configure `ansible/inventory/hosts.yml` using the example. Follow the [Ansible guide](../ansible/README.md). Avoid exposing passwords or SSH keys.
 
-## 5. Cleanup (essential)
+## 6. Cleanup (essential)
 
 Remove lab monitoring and app releases before infrastructure teardown if they were installed. These operations target only the dedicated context:
 
@@ -92,3 +112,5 @@ Destroy is intentionally manual and includes deleting ECR images in the lab repo
 ## Trade-offs and limitations
 
 Two availability zones and private EKS nodes are used, but the single NAT gateway is a single point of failure and workers are not guaranteed to occupy distinct zones. No production multi-AZ or regional DR guarantee is claimed. Cluster bootstrap admin is appropriate for a sandbox; replace it with explicit admin roles in production. CNI permissions are attached to the node role for lab simplicity; production deployments should separate workload/CNI permissions using appropriate pod identities. No production data, external alert routing, ALB controller, database or persistent app storage is configured.
+
+`make aws-evidence` performs read-only EKS, Kubernetes and Helm verification plus smoke checks, writing a sanitized summary to `evidence/raw/`. Run only after real deployment. Verify cleanup separately. See [evidence workflow](evidence-workflow.md).

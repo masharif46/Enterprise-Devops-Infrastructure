@@ -1,17 +1,21 @@
-# Evidence checklist
+# Portfolio evidence checklist
 
-Complete the tests yourself before using this repository as a Toptal case study.
+Reported from the owner's December 3, 2026 transcript (see [source description](../evidence/reported-local/README.md)); these results predate v3:
 
-- [ ] GitHub Actions CI run: actual run URL, timestamp, commit SHA and result.
-- [ ] Python API: test output and `/health`, `/ready`, `/metrics` response.
-- [ ] Docker/Helm: image tag, Helm revision and healthy replicas.
-- [ ] Linux configuration: authorized VM and first/second Ansible recap.
-- [ ] Local failover: in-cluster probe JSON and replacement-pod status.
-- [ ] Observability: actual Grafana dashboard and Prometheus target screenshot.
-- [ ] Alerting: recorded alert state in a dedicated lab (no external receiver by default).
-- [ ] Rollback: previous revision, actual duration and smoke result.
-- [ ] Optional AWS: plan review, deployment output, cluster/node health and cleanup verification.
-- [ ] Security: vulnerability scan results and any unresolved findings.
-- [ ] Case study: clearly distinguish performed tests from planned tests and describe personal contributions.
+- [x] Local Kubernetes and Helm deployment, two replicas on separate worker nodes
+- [x] API smoke checks
+- [x] Controlled pod failure test (123/123 successful requests)
+- [x] Monitoring stack installation and reported Grafana login
 
-Review all output before publishing. Redact credentials, IP addresses where sensitive, account identifiers, user names, internal DNS, customer data and private infrastructure details. Do not use example screenshots as your own evidence. Use only sanitized approved material.
+Still to execute and publish real evidence (see [instructions](evidence-workflow.md)):
+
+- [ ] Prometheus application metrics verification — `make metrics`
+- [ ] Actual Grafana dashboard screenshot — `make grafana-screenshot` or manual capture
+- [ ] GitHub Actions CI success — all required jobs, run URL and commit SHA
+- [ ] Terraform validation and mock tests — `make terraform-check` or CI artifact
+- [ ] Ansible execution and idempotence — actual first and second recaps, second `changed=0`
+- [ ] Real AWS infrastructure deployment (optional, billable, authorized sandbox) — plan/apply/deploy, `make aws-evidence`, cleanup verification
+- [ ] Publish case study and evidence — reviewed GitHub commit and real links
+- [ ] Helm rollback and Trivy security gate evidence — required for a successful CI run
+
+Never publish raw credentials, Terraform state, cloud plans, target addresses, client data, or confidential infrastructure information. No production availability claim is supported by a single controlled pod test.

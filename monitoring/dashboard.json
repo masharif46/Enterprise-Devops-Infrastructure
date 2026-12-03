@@ -2,10 +2,10 @@
   "title": "Portfolio API - Service Overview",
   "uid": "portfolio-api",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "15s",
   "time": {
-    "from": "now-1h",
+    "from": "now-15m",
     "to": "now"
   },
   "tags": [
@@ -35,7 +35,7 @@
       },
       "targets": [
         {
-          "expr": "sum(rate(portfolio_http_requests_total[2m]))",
+          "expr": "sum(rate(portfolio_http_requests_total{namespace=\"portfolio\",service=\"portfolio-api\"}[2m]))",
           "refId": "A",
           "datasource": {
             "type": "prometheus",
@@ -66,7 +66,7 @@
       },
       "targets": [
         {
-          "expr": "sum(rate(portfolio_http_requests_total{status=~\"5..\"}[2m])) / clamp_min(sum(rate(portfolio_http_requests_total[2m])),0.001)",
+          "expr": "(sum(rate(portfolio_http_requests_total{namespace=\"portfolio\",service=\"portfolio-api\",status=~\"5..\"}[2m])) or (0 * sum(rate(portfolio_http_requests_total{namespace=\"portfolio\",service=\"portfolio-api\"}[2m])))) / clamp_min(sum(rate(portfolio_http_requests_total{namespace=\"portfolio\",service=\"portfolio-api\"}[2m])), 0.001)",
           "refId": "A",
           "datasource": {
             "type": "prometheus",
@@ -97,7 +97,7 @@
       },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(portfolio_http_request_duration_seconds_bucket[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(portfolio_http_request_duration_seconds_bucket{namespace=\"portfolio\",service=\"portfolio-api\"}[5m])))",
           "refId": "A",
           "datasource": {
             "type": "prometheus",

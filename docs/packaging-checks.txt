@@ -1,8 +1,61 @@
+Packaging check: v3
+2026-12-03 16:18 UTC
+Python 3.13.5
+fastapi==0.128.2 (installed packaging environment)
+uvicorn==0.48.0 (installed packaging environment)
+prometheus-client==0.25.0 (installed packaging environment)
+pytest==9.0.2 (installed packaging environment)
+httpx==0.28.1 (installed packaging environment)
+PyYAML==6.0.3 (installed packaging environment)
 cd application && python -m pytest -q
 ...                                                                      [100%]
-3 passed in 0.42s
+3 passed in 0.28s
+python -m unittest discover -s scripts/tests -v
+test_ready (test_evidence.AWSTests.test_ready) ... ok
+test_terminating_pod (test_evidence.AWSTests.test_terminating_pod) ... ok
+test_unready (test_evidence.AWSTests.test_unready) ... ok
+test_all_pass (test_evidence.CITests.test_all_pass) ... ok
+test_failed_workflow (test_evidence.CITests.test_failed_workflow) ... ok
+test_missing_job (test_evidence.CITests.test_missing_job) ... ok
+test_skipped_job (test_evidence.CITests.test_skipped_job) ... ok
+test_unrelated_workflow (test_evidence.CITests.test_unrelated_workflow) ... ok
+test_wrong_repo (test_evidence.CITests.test_wrong_repo) ... ok
+test_down_target (test_evidence.ObservabilityTests.test_down_target) ... ok
+test_healthy_and_zero_errors (test_evidence.ObservabilityTests.test_healthy_and_zero_errors) ... ok
+test_insufficient_replicas (test_evidence.ObservabilityTests.test_insufficient_replicas) ... ok
+test_missing_sample (test_evidence.ObservabilityTests.test_missing_sample) ... ok
+test_nonfinite (test_evidence.ObservabilityTests.test_nonfinite) ... ok
+test_one_target (test_evidence.ObservabilityTests.test_one_target) ... ok
+test_unobserved_traffic (test_evidence.ObservabilityTests.test_unobserved_traffic) ... ok
+test_drift (test_evidence.RecapTests.test_drift) ... ok
+test_failed (test_evidence.RecapTests.test_failed) ... ok
+test_host_set (test_evidence.RecapTests.test_host_set) ... ok
+test_no_recap (test_evidence.RecapTests.test_no_recap) ... ok
+test_repeat (test_evidence.RecapTests.test_repeat) ... ok
+test_clean (test_security_gate.GateTests.test_clean) ... ok
+test_fixable_critical (test_security_gate.GateTests.test_fixable_critical) ... ok
+test_malformed_entry (test_security_gate.GateTests.test_malformed_entry) ... ok
+test_missing_report_targets (test_security_gate.GateTests.test_missing_report_targets) ... ok
+test_unfixed_high_reported (test_security_gate.GateTests.test_unfixed_high_reported) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 0.002s
+
+OK
 python scripts/validate_repo.py
-Static checks passed: {'yaml': 13, 'python': 4, 'bash': 6, 'json': 1, 'svg': 1}
+Static checks passed: {'yaml': 16, 'python': 11, 'bash': 13, 'json': 2, 'svg': 1}
 Helm templates, Terraform provider semantics, Ansible and live deployments require their respective tools.
-Live localhost HTTP probe: passed (2-second sequential health check, no errors).
-Not executed: Docker, kind, kubectl, Helm, Terraform/OpenTofu, Ansible, GitHub Actions, AWS; these tools or accounts were unavailable.
+Workflow YAML and embedded shell checks: 4 workflows, 23 shell blocks.
+Not actionlint or remote execution.
+External executables present:
+docker: unavailable
+kind: unavailable
+kubectl: unavailable
+helm: unavailable
+terraform: unavailable
+tofu: unavailable
+ansible: unavailable
+gh: unavailable
+aws: unavailable
+trivy: unavailable
+Live external execution and fresh dependency installation were not performed. Synthetic fixtures are not deployment results.
