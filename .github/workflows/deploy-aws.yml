@@ -22,7 +22,7 @@ jobs:
       ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
       MONITORING_ENABLED: ${{ vars.MONITORING_ENABLED || 'false' }}
     steps:
-      - uses: actions/checkout@v6.1.0
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: Check required variables

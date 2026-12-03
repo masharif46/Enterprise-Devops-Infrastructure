@@ -15,10 +15,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v6.1.0
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v6.3.0
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'
       - run: python -m pip install -r application/requirements-dev.txt
@@ -28,7 +28,7 @@ jobs:
           mkdir -p evidence/raw
           make test validate 2>&1 | tee evidence/raw/python-checks.txt
           python -m pip check | tee evidence/raw/pip-check.txt
-      - uses: actions/upload-artifact@v6.0.0
+      - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: python-checks
@@ -43,7 +43,7 @@ jobs:
       TF_IN_AUTOMATION: 'true'
       TF_INPUT: 'false'
     steps:
-      - uses: actions/checkout@v6.1.0
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - uses: hashicorp/setup-terraform@v4.0.1
@@ -55,7 +55,7 @@ jobs:
           set -o pipefail
           mkdir -p evidence/raw
           make terraform-check 2>&1 | tee evidence/raw/terraform-mock-tests.txt
-      - uses: actions/upload-artifact@v6.0.0
+      - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: terraform-mock-evidence
@@ -67,16 +67,16 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v6.1.0
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v6.3.0
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'
       - run: python -m pip install -r ansible/requirements.txt
       - name: Syntax check and two actual playbook runs
         run: bash scripts/ansible-ci.sh
-      - uses: actions/upload-artifact@v6.0.0
+      - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: ansible-execution-evidence
@@ -92,7 +92,7 @@ jobs:
     env:
       IMAGE_TAG: ci-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
-      - uses: actions/checkout@v6.1.0
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: Build patched image
@@ -127,7 +127,7 @@ jobs:
           else
             echo 'Report exists but the policy step did not finish. Inspect its log.' >> "$GITHUB_STEP_SUMMARY"
           fi
-      - uses: actions/upload-artifact@v6.0.0
+      - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: trivy-security-evidence
@@ -143,13 +143,13 @@ jobs:
     env:
       IMAGE_TAG: ci-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
-      - uses: actions/checkout@v6.1.0
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: azure/setup-helm@v5.0.1
+      - uses: azure/setup-helm@v5.1.0
         with:
           version: 'v3.17.3'
-      - uses: helm/kind-action@v1.13.0
+      - uses: helm/kind-action@v1.15.2
         with:
           cluster_name: portfolio
           config: kind/cluster.yaml
@@ -185,7 +185,7 @@ jobs:
             helm --kube-context kind-portfolio -n portfolio history portfolio-api || true
             kubectl --context kind-portfolio -n portfolio get events --sort-by=.metadata.creationTimestamp || true
           } > evidence/raw/kubernetes-diagnostics.txt 2>&1
-      - uses: actions/upload-artifact@v6.0.0
+      - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: kubernetes-helm-evidence
