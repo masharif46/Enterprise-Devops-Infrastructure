@@ -33,6 +33,8 @@ jobs:
   integration:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    env:
+      IMAGE_TAG: ci-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v4
       - uses: azure/setup-helm@v4
@@ -44,15 +46,31 @@ jobs:
           config: kind/cluster.yaml
       - run: helm lint helm/portfolio-api && helm lint helm/portfolio-api --set monitoring.enabled=true
       - name: Build and deploy locally
-        run: make local-up IMAGE_TAG="ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-      - name: Image vulnerability scan
+        run: make local-up
+      - name: Prepare scan evidence directory
+        run: mkdir -p evidence/raw
+      - name: Generate full Trivy vulnerability report
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: portfolio-api:ci-${{ github.run_id }}-${{ github.run_attempt }}
-          format: table
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          exit-code: '1'
+          image-ref: portfolio-api:${{ env.IMAGE_TAG }}
+          scan-type: image
+          scanners: vuln
+          vuln-type: os,library
+          format: json
+          output: evidence/raw/trivy.json
+          severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+          ignore-unfixed: false
+          exit-code: '0'
+          timeout: 10m
+      - name: Enforce fixable HIGH and CRITICAL vulnerability policy
+        run: python3 scripts/security_gate.py evidence/raw/trivy.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trivy-security-evidence
+          path: evidence/raw/trivy.json
+          if-no-files-found: warn
+          retention-days: 14
       - run: make smoke
       - run: make failover
       - uses: actions/upload-artifact@v4
