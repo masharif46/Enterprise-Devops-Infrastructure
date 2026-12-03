@@ -1,0 +1,11 @@
+# Only for the disposable GitHub-hosted ubuntu-24.04 test runner.
+all:
+  children:
+    lab:
+      hosts:
+        ci-lab:
+          ansible_connection: local
+          ansible_python_interpreter: /usr/bin/python3
+      vars:
+        portfolio_lab_confirmed: true
+        enable_ssh_baseline: false

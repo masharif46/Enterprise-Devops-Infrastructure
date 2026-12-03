@@ -1,0 +1,198 @@
+name: Portfolio CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: portfolio-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    name: Python API and repository checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6.3.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r application/requirements-dev.txt
+      - name: Test and validate
+        run: |
+          set -o pipefail
+          mkdir -p evidence/raw
+          make test validate 2>&1 | tee evidence/raw/python-checks.txt
+          python -m pip check | tee evidence/raw/pip-check.txt
+      - uses: actions/upload-artifact@v6.0.0
+        if: always()
+        with:
+          name: python-checks
+          path: evidence/raw/*.txt
+          if-no-files-found: warn
+          retention-days: 14
+  terraform:
+    name: Terraform validation and mocked AWS tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      TF_IN_AUTOMATION: 'true'
+      TF_INPUT: 'false'
+    steps:
+      - uses: actions/checkout@v6.1.0
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v4.0.1
+        with:
+          terraform_version: '1.10.5'
+          terraform_wrapper: false
+      - name: Validate and exercise mocked infrastructure
+        run: |
+          set -o pipefail
+          mkdir -p evidence/raw
+          {
+            terraform -chdir=terraform version &&
+            terraform -chdir=terraform fmt -recursive &&
+            terraform -chdir=terraform init -backend=false -input=false &&
+            terraform -chdir=terraform validate -no-color &&
+            terraform -chdir=terraform test -no-color -filter=tests/lab.tftest.hcl
+          } 2>&1 | tee evidence/raw/terraform-mock-tests.txt
+      - uses: actions/upload-artifact@v6.0.0
+        if: always()
+        with:
+          name: terraform-mock-evidence
+          path: evidence/raw/terraform-mock-tests.txt
+          if-no-files-found: warn
+          retention-days: 14
+  ansible:
+    name: Ansible execution and idempotence (disposable runner)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6.3.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r ansible/requirements.txt
+      - name: Syntax check and two actual playbook runs
+        run: bash scripts/ansible-ci.sh
+      - uses: actions/upload-artifact@v6.0.0
+        if: always()
+        with:
+          name: ansible-execution-evidence
+          path: evidence/raw/ansible-*.txt
+          if-no-files-found: warn
+          retention-days: 14
+  security:
+    name: Container security gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      IMAGE_TAG: ci-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v6.1.0
+        with:
+          persist-credentials: false
+      - name: Build patched image
+        run: |
+          mkdir -p evidence/raw
+          docker build --pull -t "portfolio-api:$IMAGE_TAG" application
+      - name: Generate full Trivy vulnerability report
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: portfolio-api:${{ env.IMAGE_TAG }}
+          scan-type: image
+          scanners: vuln
+          vuln-type: os,library
+          format: json
+          output: evidence/raw/trivy.json
+          severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+          ignore-unfixed: false
+          # Report generation only. The next step enforces the blocking policy.
+          exit-code: '0'
+          timeout: 10m
+      - name: Enforce fixable HIGH and CRITICAL vulnerability policy
+        run: |
+          set -o pipefail
+          python3 scripts/security_gate.py evidence/raw/trivy.json | tee evidence/raw/trivy-policy.txt
+      - name: Explain security result
+        if: always()
+        run: |
+          if [[ -s evidence/raw/trivy-policy.txt ]]; then
+            { echo '### Container vulnerability gate'; echo '```'; cat evidence/raw/trivy-policy.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          elif [[ ! -s evidence/raw/trivy.json ]]; then
+            echo 'No scan report was generated. Inspect the build/Trivy step for an execution or database error.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'Report exists but the policy step did not finish. Inspect its log.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v6.0.0
+        if: always()
+        with:
+          name: trivy-security-evidence
+          path: |
+            evidence/raw/trivy.json
+            evidence/raw/trivy-policy.txt
+          if-no-files-found: warn
+          retention-days: 14
+  integration:
+    name: Kubernetes and Helm deployment, failover and rollback
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      IMAGE_TAG: ci-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v6.1.0
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@v5.0.1
+        with:
+          version: 'v3.17.3'
+      - uses: helm/kind-action@v1.13.0
+        with:
+          cluster_name: portfolio
+          config: kind/cluster.yaml
+      - name: Lint and render Helm chart
+        run: |
+          mkdir -p evidence/raw
+          helm lint helm/portfolio-api
+          helm lint helm/portfolio-api --set monitoring.enabled=true
+          helm template portfolio-api helm/portfolio-api -n portfolio --set monitoring.enabled=true > evidence/raw/helm-rendered.yaml
+      - name: Build and deploy to kind
+        run: |
+          set -o pipefail
+          make local-up 2>&1 | tee evidence/raw/kubernetes-deploy.txt
+      - name: Test API and service
+        run: |
+          set -o pipefail
+          make smoke 2>&1 | tee evidence/raw/smoke-test.txt
+      - name: Delete a pod and measure recovery
+        run: |
+          set -o pipefail
+          make failover 2>&1 | tee evidence/raw/failover-test.txt
+      - name: Verify Helm revision rollback
+        run: |
+          set -o pipefail
+          make rollback 2>&1 | tee evidence/raw/rollback-test.txt
+      - name: Collect diagnostics
+        if: always()
+        run: |
+          mkdir -p evidence/raw
+          {
+            kubectl --context kind-portfolio get nodes -o wide || true
+            kubectl --context kind-portfolio -n portfolio get deploy,pods,svc,pdb -o wide || true
+            helm --kube-context kind-portfolio -n portfolio history portfolio-api || true
+            kubectl --context kind-portfolio -n portfolio get events --sort-by=.metadata.creationTimestamp || true
+          } > evidence/raw/kubernetes-diagnostics.txt 2>&1
+      - uses: actions/upload-artifact@v6.0.0
+        if: always()
+        with:
+          name: kubernetes-helm-evidence
+          path: evidence/raw/
+          if-no-files-found: warn
+          retention-days: 14

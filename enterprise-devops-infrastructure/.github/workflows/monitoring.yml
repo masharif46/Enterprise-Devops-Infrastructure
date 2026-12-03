@@ -1,0 +1,44 @@
+name: Optional local observability lab
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  monitoring:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      IMAGE_TAG: monitor-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v6.1.0
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@v5.0.1
+        with:
+          version: 'v3.17.3'
+      - uses: helm/kind-action@v1.13.0
+        with:
+          cluster_name: portfolio
+          config: kind/cluster.yaml
+      - name: Deploy local API and monitoring stack
+        run: |
+          set -o pipefail
+          mkdir -p evidence/raw
+          make local-up 2>&1 | tee evidence/raw/monitor-deploy.txt
+          make monitoring 2>&1 | tee evidence/raw/monitor-install.txt
+          make smoke
+      - name: Verify Prometheus scraped application metrics
+        run: bash scripts/monitoring-test.sh
+      - name: Collect monitoring diagnostics
+        if: always()
+        run: |
+          mkdir -p evidence/raw
+          kubectl --context kind-portfolio -n monitoring get pods,svc -o wide > evidence/raw/monitoring-diagnostics.txt 2>&1 || true
+          helm --kube-context kind-portfolio -n monitoring list >> evidence/raw/monitoring-diagnostics.txt 2>&1 || true
+      - uses: actions/upload-artifact@v6.0.0
+        if: always()
+        with:
+          name: observability-evidence
+          path: evidence/raw/
+          if-no-files-found: warn
+          retention-days: 14

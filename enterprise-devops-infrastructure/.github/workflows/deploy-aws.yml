@@ -1,0 +1,57 @@
+name: Deploy to optional AWS lab
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: portfolio-aws
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.event.repository.private && github.ref == 'refs/heads/main'
+    # Use only a trusted dedicated runner with authorized static egress to EKS.
+    # Never attach an untrusted public-PR runner to this deployment environment.
+    runs-on: [self-hosted, linux, x64, portfolio-aws]
+    environment: portfolio-aws
+    timeout-minutes: 20
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+      EKS_CLUSTER: ${{ vars.EKS_CLUSTER }}
+      ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+      MONITORING_ENABLED: ${{ vars.MONITORING_ENABLED || 'false' }}
+    steps:
+      - uses: actions/checkout@v6.1.0
+        with:
+          persist-credentials: false
+      - name: Check required variables
+        run: |
+          set -euo pipefail
+          : "${AWS_REGION:?Set environment variable AWS_REGION}"
+          [[ "$AWS_ACCOUNT_ID" =~ ^[0-9]{12}$ ]]
+          [[ "$ECR_REPOSITORY" == "$AWS_ACCOUNT_ID".dkr.ecr.* ]]
+          : "${EKS_CLUSTER:?Set environment variable EKS_CLUSTER}"
+          : "${ECR_REPOSITORY:?Set full ECR repository URL}"
+          [[ "$MONITORING_ENABLED" == true || "$MONITORING_ENABLED" == false ]]
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          allowed-account-ids: ${{ vars.AWS_ACCOUNT_ID }}
+      - name: Build, push, deploy and check
+        run: |
+          set -euo pipefail
+          export KUBECONFIG="$(mktemp)"
+          export DOCKER_CONFIG="$(mktemp -d)"
+          trap 'rm -f "$KUBECONFIG"; rm -rf "$DOCKER_CONFIG"' EXIT
+          REGISTRY="${ECR_REPOSITORY%%/*}"
+          TAG="${GITHUB_SHA:0:12}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$REGISTRY"
+          docker build --pull -t "$ECR_REPOSITORY:$TAG" application
+          # Install Trivy on the trusted runner; block fixable high/critical findings.
+          trivy image --exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL "$ECR_REPOSITORY:$TAG"
+          docker push "$ECR_REPOSITORY:$TAG"
+          aws eks update-kubeconfig --region "$AWS_REGION" --name "$EKS_CLUSTER" --alias portfolio-aws
+          helm upgrade --install portfolio-api helm/portfolio-api --kube-context portfolio-aws --namespace portfolio --set-string image.repository="$ECR_REPOSITORY" --set-string image.tag="$TAG" --set monitoring.enabled="$MONITORING_ENABLED" --wait --atomic --timeout 5m
+          KUBE_CONTEXT=portfolio-aws bash scripts/smoke-test.sh
