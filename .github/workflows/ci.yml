@@ -64,7 +64,7 @@ jobs:
           timeout: 10m
       - name: Enforce fixable HIGH and CRITICAL vulnerability policy
         run: python3 scripts/security_gate.py evidence/raw/trivy.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: trivy-security-evidence
@@ -73,7 +73,7 @@ jobs:
           retention-days: 14
       - run: make smoke
       - run: make failover
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: local-failure-probe
